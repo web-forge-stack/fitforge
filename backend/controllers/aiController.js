@@ -1,5 +1,6 @@
 const { spawn } = require('child_process');
 const path = require('path');
+const pool = require('../config/db');
 
 // Generate AI workout using Python script
 exports.generateWorkout = async (req, res) => {
@@ -32,7 +33,7 @@ exports.generateWorkout = async (req, res) => {
       errorOutput += data.toString();
     });
     
-    python.on('close', (code) => {
+    python.on('close', async (code) => {
       if (code !== 0) {
         console.error('Python error:', errorOutput);
         return res.status(500).json({ 
@@ -43,10 +44,58 @@ exports.generateWorkout = async (req, res) => {
       }
       
       try {
-        const workout = JSON.parse(output);
+        const workoutData = JSON.parse(output);
+        
+        // Save workout to database
+        const workoutResult = await pool.query(
+          `INSERT INTO workouts (name, type, difficulty, duration, description, created_by, is_custom, is_ai_generated)
+           VALUES ($1, $2, $3, $4, $5, $6, true, true)
+           RETURNING *`,
+          [name, workoutData.type, workoutData.difficulty, workoutData.duration, workoutData.description, userId]
+        );
+        
+        const workout = workoutResult.rows[0];
+        
+        // Insert exercises
+        for (let i = 0; i < workoutData.exercises.length; i++) {
+          const ex = workoutData.exercises[i];
+          
+          // First, check if exercise exists
+          let exerciseResult = await pool.query(
+            'SELECT id FROM exercises WHERE name = $1',
+            [ex.name]
+          );
+          
+          let exerciseId;
+          if (exerciseResult.rows.length === 0) {
+            // Create new exercise
+            const newExercise = await pool.query(
+              `INSERT INTO exercises (name, muscle_group, equipment, difficulty, instructions)
+               VALUES ($1, $2, $3, $4, $5)
+               RETURNING id`,
+              [ex.name, ex.muscle_group, ex.equipment, ex.difficulty, ex.instructions]
+            );
+            exerciseId = newExercise.rows[0].id;
+          } else {
+            exerciseId = exerciseResult.rows[0].id;
+          }
+          
+          // Link exercise to workout
+          await pool.query(
+            `INSERT INTO workout_exercises (workout_id, exercise_id, sets, reps, rest_seconds, order_index)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [workout.id, exerciseId, ex.sets, ex.reps, ex.rest_seconds, i]
+          );
+        }
+        
         res.json({
           success: true,
-          workout
+          message: 'Workout generated and saved successfully',
+          workout: {
+            id: workout.id,
+            name: workout.name,
+            ...workoutData
+          }
         });
       } catch (parseError) {
         console.error('Parse error:', parseError);
