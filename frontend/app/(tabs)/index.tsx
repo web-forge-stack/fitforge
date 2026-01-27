@@ -100,6 +100,20 @@ export default function HomeScreen() {
           
           <TouchableOpacity
             style={styles.actionCard}
+            onPress={() => router.push('/calorie-tracker')}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: '#FF9500' }]}>
+              <Ionicons name="nutrition" size={24} color="#FFF" />
+            </View>
+            <View style={styles.actionContent}>
+              <Text style={styles.actionTitle}>Calorie Tracker</Text>
+              <Text style={styles.actionSubtitle}>Track food & calories</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
             onPress={() => router.push('/workouts')}
           >
             <View style={styles.actionIcon}>
