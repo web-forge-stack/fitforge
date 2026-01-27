@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/root/.venv/bin/python3
 import sys
 import json
 import requests
