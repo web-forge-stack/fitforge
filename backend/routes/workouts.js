@@ -9,6 +9,7 @@ router.get('/:id', workoutController.getWorkoutById);
 
 // Protected routes
 router.get('/user/custom', authenticateToken, workoutController.getUserWorkouts);
+router.get('/user/ai', authenticateToken, workoutController.getAIWorkouts);
 router.post('/', authenticateToken, workoutController.createWorkout);
 router.delete('/:id', authenticateToken, workoutController.deleteWorkout);
 
