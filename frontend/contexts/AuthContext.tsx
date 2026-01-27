@@ -1,0 +1,145 @@
+import React, { createContext, useState, useContext, useEffect } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import api from '../services/api';
+import { router } from 'expo-router';
+
+interface User {
+  id: number;
+  email: string;
+  name: string;
+  age?: number;
+  height?: number;
+  weight?: number;
+  fitness_goal?: string;
+}
+
+interface AuthContextType {
+  user: User | null;
+  loading: boolean;
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: RegisterData) => Promise<void>;
+  logout: () => Promise<void>;
+  updateProfile: (data: Partial<User>) => Promise<void>;
+}
+
+interface RegisterData {
+  email: string;
+  password: string;
+  name: string;
+  age?: number;
+  height?: number;
+  weight?: number;
+  fitness_goal?: string;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    // Check if user is logged in on mount
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
+    try {
+      const token = await SecureStore.getItemAsync('accessToken');
+      if (token) {
+        // Fetch user profile
+        const response = await api.get('/users/profile');
+        if (response.data.success) {
+          setUser(response.data.user);
+        }
+      }
+    } catch (error) {
+      console.error('Auth check failed:', error);
+      await SecureStore.deleteItemAsync('accessToken');
+      await SecureStore.deleteItemAsync('refreshToken');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const login = async (email: string, password: string) => {
+    try {
+      const response = await api.post('/auth/login', { email, password });
+      if (response.data.success) {
+        const { user, accessToken, refreshToken } = response.data;
+        await SecureStore.setItemAsync('accessToken', accessToken);
+        await SecureStore.setItemAsync('refreshToken', refreshToken);
+        setUser(user);
+        
+        // Check if onboarding is needed
+        if (!user.age || !user.height || !user.weight || !user.fitness_goal) {
+          router.replace('/onboarding');
+        } else {
+          router.replace('/(tabs)');
+        }
+      }
+    } catch (error: any) {
+      console.error('Login failed:', error);
+      throw new Error(error.response?.data?.message || 'Login failed');
+    }
+  };
+
+  const register = async (data: RegisterData) => {
+    try {
+      const response = await api.post('/auth/register', data);
+      if (response.data.success) {
+        const { user, accessToken, refreshToken } = response.data;
+        await SecureStore.setItemAsync('accessToken', accessToken);
+        await SecureStore.setItemAsync('refreshToken', refreshToken);
+        setUser(user);
+        
+        // Check if onboarding is needed
+        if (!user.age || !user.height || !user.weight || !user.fitness_goal) {
+          router.replace('/onboarding');
+        } else {
+          router.replace('/(tabs)');
+        }
+      }
+    } catch (error: any) {
+      console.error('Registration failed:', error);
+      throw new Error(error.response?.data?.message || 'Registration failed');
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await SecureStore.deleteItemAsync('accessToken');
+      await SecureStore.deleteItemAsync('refreshToken');
+      setUser(null);
+      router.replace('/login');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
+
+  const updateProfile = async (data: Partial<User>) => {
+    try {
+      const response = await api.put('/users/profile', data);
+      if (response.data.success) {
+        setUser(response.data.user);
+      }
+    } catch (error: any) {
+      console.error('Profile update failed:', error);
+      throw new Error(error.response?.data?.message || 'Profile update failed');
+    }
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateProfile }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+};
