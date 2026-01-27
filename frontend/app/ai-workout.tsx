@@ -29,14 +29,15 @@ export default function AIWorkoutScreen() {
   const equipmentOptions = ['none', 'dumbbells', 'barbell', 'full gym'];
 
   const generateWorkout = async () => {
-    if (!formData.fitness_goal || !formData.duration || !formData.fitness_level) {
-      Alert.alert('Error', 'Please fill in all required fields');
+    if (!formData.name || !formData.fitness_goal || !formData.duration || !formData.fitness_level) {
+      Alert.alert('Error', 'Please fill in all required fields including workout name');
       return;
     }
 
     setLoading(true);
     try {
       const response = await api.post('/ai/generate-workout', {
+        name: formData.name,
         fitness_goal: formData.fitness_goal,
         equipment: formData.equipment || 'none',
         duration: parseInt(formData.duration),
@@ -45,10 +46,23 @@ export default function AIWorkoutScreen() {
 
       if (response.data.success) {
         Alert.alert(
-          'Success!',
-          `Generated workout: ${response.data.workout.name}`,
+          'Success! 🎉',
+          `Your workout "${formData.name}" has been created!`,
           [
-            { text: 'OK', onPress: () => router.back() },
+            { 
+              text: 'View My Workouts', 
+              onPress: () => router.push('/my-ai-workouts')
+            },
+            { 
+              text: 'Create Another', 
+              onPress: () => setFormData({
+                name: '',
+                fitness_goal: '',
+                equipment: '',
+                duration: '',
+                fitness_level: '',
+              })
+            },
           ]
         );
       }
