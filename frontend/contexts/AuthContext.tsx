@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
-import * as SecureStore from 'expo-secure-store';
 import api from '../services/api';
 import { router } from 'expo-router';
+import storage from '../utils/storage';
 
 interface User {
   id: number;
