@@ -4,12 +4,13 @@ const path = require('path');
 // Generate AI workout using Python script
 exports.generateWorkout = async (req, res) => {
   try {
-    const { fitness_goal, equipment, duration, fitness_level } = req.body;
+    const userId = req.user.sub;
+    const { name, fitness_goal, equipment, duration, fitness_level } = req.body;
     
-    if (!fitness_goal || !duration || !fitness_level) {
+    if (!name || !fitness_goal || !duration || !fitness_level) {
       return res.status(400).json({ 
         success: false, 
-        message: 'Fitness goal, duration, and fitness level are required' 
+        message: 'Name, fitness goal, duration, and fitness level are required' 
       });
     }
     
