@@ -8,6 +8,7 @@ const workoutRoutes = require('./workouts');
 const exerciseRoutes = require('./exercises');
 const logRoutes = require('./logs');
 const aiRoutes = require('./ai');
+const foodRoutes = require('./food');
 
 // Use routes
 router.use('/auth', authRoutes);
@@ -16,6 +17,7 @@ router.use('/workouts', workoutRoutes);
 router.use('/exercises', exerciseRoutes);
 router.use('/logs', logRoutes);
 router.use('/ai', aiRoutes);
+router.use('/food', foodRoutes);
 
 // Health check
 router.get('/health', (req, res) => {
