@@ -51,6 +51,33 @@ exports.getUserWorkouts = async (req, res) => {
   }
 };
 
+// Get user's AI-generated workouts
+exports.getAIWorkouts = async (req, res) => {
+  try {
+    const userId = req.user.sub;
+    
+    const result = await pool.query(
+      `SELECT w.*, 
+        (SELECT COUNT(*) FROM workout_exercises WHERE workout_id = w.id) as exercise_count
+       FROM workouts w
+       WHERE w.created_by = $1 AND w.is_ai_generated = true
+       ORDER BY w.created_at DESC`,
+      [userId]
+    );
+    
+    res.json({
+      success: true,
+      workouts: result.rows
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      message: 'Failed to fetch AI workouts',
+      error: error.message 
+    });
+  }
+};
+
 // Get workout by ID with exercises
 exports.getWorkoutById = async (req, res) => {
   try {
