@@ -16,6 +16,7 @@ import api from '../services/api';
 
 export default function AIWorkoutScreen() {
   const [formData, setFormData] = useState({
+    name: '',
     fitness_goal: '',
     equipment: '',
     duration: '',
