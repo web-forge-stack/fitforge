@@ -114,6 +114,20 @@ export default function HomeScreen() {
 
           <TouchableOpacity
             style={styles.actionCard}
+            onPress={() => router.push('/my-ai-workouts')}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: '#5E5CE6' }]}>
+              <Ionicons name="folder-open" size={24} color="#FFF" />
+            </View>
+            <View style={styles.actionContent}>
+              <Text style={styles.actionTitle}>My AI Workouts</Text>
+              <Text style={styles.actionSubtitle}>View saved workouts</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
             onPress={() => router.push('/ai-workout')}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#5E5CE6' }]}>
