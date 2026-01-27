@@ -2,37 +2,17 @@
 import sys
 import json
 import os
-import asyncio
+import requests
 from dotenv import load_dotenv
 
 # Load environment variables
 load_dotenv()
 
-# Import emergentintegrations
-try:
-    from emergentintegrations.llm.chat import LlmChat, UserMessage
-except ImportError:
-    print(json.dumps({"error": "emergentintegrations not installed"}))
-    sys.exit(1)
-
-async def generate_workout(params):
+def generate_workout(params):
     fitness_goal = params.get('fitness_goal')
     equipment = params.get('equipment', 'none')
     duration = params.get('duration')
     fitness_level = params.get('fitness_level')
-    
-    # Initialize LLM chat
-    api_key = os.getenv('EMERGENT_LLM_KEY')
-    if not api_key:
-        return {"error": "EMERGENT_LLM_KEY not found in environment"}
-    
-    chat = LlmChat(
-        api_key=api_key,
-        session_id="fitforge_ai_workout",
-        system_message="You are a professional fitness coach specializing in creating personalized workout plans. Generate workout plans in valid JSON format only."
-    )
-    
-    chat.with_model("openai", "gpt-5.2")
     
     # Create prompt
     prompt = f"""
