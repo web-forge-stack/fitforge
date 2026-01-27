@@ -75,8 +75,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (response.data.success) {
         const { user, accessToken, refreshToken } = response.data;
         console.log('💾 Storing tokens...');
-        await SecureStore.setItemAsync('accessToken', accessToken);
-        await SecureStore.setItemAsync('refreshToken', refreshToken);
+        await storage.setItem('accessToken', accessToken);
+        await storage.setItem('refreshToken', refreshToken);
         setUser(user);
         
         // Check if onboarding is needed
@@ -101,8 +101,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const response = await api.post('/auth/register', data);
       if (response.data.success) {
         const { user, accessToken, refreshToken } = response.data;
-        await SecureStore.setItemAsync('accessToken', accessToken);
-        await SecureStore.setItemAsync('refreshToken', refreshToken);
+        await storage.setItem('accessToken', accessToken);
+        await storage.setItem('refreshToken', refreshToken);
         setUser(user);
         
         // Check if onboarding is needed
@@ -120,8 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = async () => {
     try {
-      await SecureStore.deleteItemAsync('accessToken');
-      await SecureStore.deleteItemAsync('refreshToken');
+      await storage.deleteItem('accessToken');
+      await storage.deleteItem('refreshToken');
       setUser(null);
       router.replace('/login');
     } catch (error) {
