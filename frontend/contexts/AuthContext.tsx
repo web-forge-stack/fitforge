@@ -68,22 +68,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string) => {
     try {
+      console.log('🔐 Attempting login for:', email);
       const response = await api.post('/auth/login', { email, password });
+      console.log('✅ Login response:', response.data);
+      
       if (response.data.success) {
         const { user, accessToken, refreshToken } = response.data;
+        console.log('💾 Storing tokens...');
         await SecureStore.setItemAsync('accessToken', accessToken);
         await SecureStore.setItemAsync('refreshToken', refreshToken);
         setUser(user);
         
         // Check if onboarding is needed
         if (!user.age || !user.height || !user.weight || !user.fitness_goal) {
+          console.log('➡️ Redirecting to onboarding');
           router.replace('/onboarding');
         } else {
+          console.log('➡️ Redirecting to tabs');
           router.replace('/(tabs)');
         }
       }
     } catch (error: any) {
-      console.error('Login failed:', error);
+      console.error('❌ Login failed:', error);
+      console.error('Response data:', error.response?.data);
+      console.error('Status:', error.response?.status);
       throw new Error(error.response?.data?.message || 'Login failed');
     }
   };
