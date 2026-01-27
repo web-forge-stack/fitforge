@@ -95,6 +95,17 @@ export default function AIWorkoutScreen() {
 
         <View style={styles.form}>
           <View>
+            <Text style={styles.label}>Workout Name *</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., Morning Power Session"
+              placeholderTextColor="#666"
+              value={formData.name}
+              onChangeText={(text) => setFormData({ ...formData, name: text })}
+            />
+          </View>
+
+          <View>
             <Text style={styles.label}>Fitness Goal *</Text>
             <View style={styles.optionsGrid}>
               {goals.map((goal) => (
