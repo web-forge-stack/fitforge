@@ -10,7 +10,8 @@ exports.generateWorkout = async (req, res) => {
       return res.status(400).json({ 
         success: false, 
         message: 'Fitness goal, duration, and fitness level are required' 
-      });\n    }
+      });
+    }
     
     // Call Python script for AI generation
     const pythonScript = path.join(__dirname, '../scripts/ai_workout_generator.py');
