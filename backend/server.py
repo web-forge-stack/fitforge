@@ -218,6 +218,41 @@ async def update_profile(updates: dict, current_user: dict = Depends(get_current
     await db.users.update_one({"id": current_user["id"]}, {"$set": update_data})
     return {"success": True, "message": "Profile updated"}
 
+class OnboardingData(BaseModel):
+    age: int
+    height: float
+    weight: float
+    fitness_goal: str
+
+@api_router.post("/users/onboarding")
+async def complete_onboarding(data: OnboardingData, current_user: dict = Depends(get_current_user)):
+    update_data = {
+        "age": data.age,
+        "height": data.height,
+        "weight": data.weight,
+        "fitness_goal": data.fitness_goal,
+        "updated_at": datetime.utcnow()
+    }
+    
+    await db.users.update_one({"id": current_user["id"]}, {"$set": update_data})
+    
+    # Return updated user
+    updated_user = await db.users.find_one({"id": current_user["id"]})
+    return {
+        "success": True,
+        "message": "Onboarding completed",
+        "user": {
+            "id": updated_user["id"],
+            "email": updated_user["email"],
+            "name": updated_user["name"],
+            "age": updated_user.get("age"),
+            "height": updated_user.get("height"),
+            "weight": updated_user.get("weight"),
+            "fitness_goal": updated_user.get("fitness_goal"),
+            "daily_calorie_goal": updated_user.get("daily_calorie_goal", 2000)
+        }
+    }
+
 @api_router.get("/users/stats")
 async def get_user_stats(current_user: dict = Depends(get_current_user)):
     user_id = current_user["id"]
