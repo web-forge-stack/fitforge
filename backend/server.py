@@ -436,6 +436,9 @@ async def log_weight(weight_data: WeightLogCreate, current_user: dict = Depends(
         {"$set": {"weight": weight_data.weight, "updated_at": datetime.utcnow()}}
     )
     
+    # Remove _id before returning
+    weight_log.pop("_id", None)
+    
     return {"success": True, "message": "Weight logged successfully", "log": weight_log}
 
 @api_router.get("/logs/weight")
