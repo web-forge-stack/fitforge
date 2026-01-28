@@ -1,0 +1,86 @@
+[
+  {
+    "test": "Health Check",
+    "success": true,
+    "message": "API is healthy",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:53.841276"
+  },
+  {
+    "test": "User Login",
+    "success": true,
+    "message": "User logged in successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:54.654670"
+  },
+  {
+    "test": "Get User Profile",
+    "success": true,
+    "message": "Profile retrieved successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:55.195513"
+  },
+  {
+    "test": "Log Food",
+    "success": true,
+    "message": "Food logged successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:55.737719"
+  },
+  {
+    "test": "Get Food Logs",
+    "success": true,
+    "message": "Retrieved 2 food logs",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:56.282349"
+  },
+  {
+    "test": "Get Calorie Summary",
+    "success": true,
+    "message": "Summary: 330 consumed, 2200 goal, 1870 remaining",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:56.824212"
+  },
+  {
+    "test": "Update Calorie Goal",
+    "success": true,
+    "message": "Calorie goal updated successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:57.365459"
+  },
+  {
+    "test": "AI Food Lookup",
+    "success": true,
+    "message": "Found nutrition for Apple: 95 calories",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:58.044599"
+  },
+  {
+    "test": "AI Workout Generation",
+    "success": true,
+    "message": "Generated workout with 3 exercises",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:58.592012"
+  },
+  {
+    "test": "Get User AI Workouts",
+    "success": true,
+    "message": "Retrieved 2 AI workouts",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:59.163990"
+  },
+  {
+    "test": "Get User Stats",
+    "success": true,
+    "message": "Stats: 0 streak, 0 total workouts",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:59.703560"
+  },
+  {
+    "test": "Delete Food Log",
+    "success": true,
+    "message": "Food log deleted successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:20:00.241487"
+  }
+]

@@ -21,6 +21,7 @@ CREATE TABLE users (
   height DECIMAL(5, 2),
   weight DECIMAL(6, 2),
   fitness_goal VARCHAR(100),
+  daily_calorie_goal INTEGER DEFAULT 2000,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
@@ -100,6 +101,21 @@ CREATE TABLE streaks (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+-- Food logs table for calorie tracking
+CREATE TABLE food_logs (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  food_name VARCHAR(255) NOT NULL,
+  calories INTEGER NOT NULL,
+  protein DECIMAL(6, 2),
+  carbs DECIMAL(6, 2),
+  fat DECIMAL(6, 2),
+  serving_size VARCHAR(100),
+  meal_type VARCHAR(50) DEFAULT 'snack',
+  logged_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 -- Indexes for performance
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_google_id ON users(google_id);
@@ -111,6 +127,8 @@ CREATE INDEX idx_workout_logs_completed_at ON workout_logs(completed_at);
 CREATE INDEX idx_weight_logs_user_id ON weight_logs(user_id);
 CREATE INDEX idx_weight_logs_logged_at ON weight_logs(logged_at);
 CREATE INDEX idx_streaks_user_id ON streaks(user_id);
+CREATE INDEX idx_food_logs_user_id ON food_logs(user_id);
+CREATE INDEX idx_food_logs_logged_at ON food_logs(logged_at);
 
 COMMENT ON TABLE users IS 'User accounts with authentication and profile info';
 COMMENT ON TABLE workouts IS 'Pre-defined and custom workout plans';

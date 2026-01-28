@@ -156,6 +156,20 @@ export default function HomeScreen() {
 
           <TouchableOpacity
             style={styles.actionCard}
+            onPress={() => router.push('/ai-diet')}
+          >
+            <View style={[styles.actionIcon, { backgroundColor: '#34C759' }]}>
+              <Ionicons name="nutrition" size={24} color="#FFF" />
+            </View>
+            <View style={styles.actionContent}>
+              <Text style={styles.actionTitle}>AI Diet Planner</Text>
+              <Text style={styles.actionSubtitle}>Personalized meal plans</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={24} color="#666" />
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.actionCard}
             onPress={() => router.push('/progress')}
           >
             <View style={[styles.actionIcon, { backgroundColor: '#34C759' }]}>

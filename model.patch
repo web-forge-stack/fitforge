@@ -1,55 +1,225 @@
-diff --git a/backend/routes/workouts.js b/backend/routes/workouts.js
-index 6f52b3a..b02a7e5 100644
---- a/backend/routes/workouts.js
-+++ b/backend/routes/workouts.js
-@@ -9,6 +9,7 @@ router.get('/:id', workoutController.getWorkoutById);
+diff --git a/backend/server.py b/backend/server.py
+index 1ba855e..9a6e76d 100644
+--- a/backend/server.py
++++ b/backend/server.py
+@@ -271,6 +271,8 @@ async def log_food(food_data: FoodLogCreate, current_user: dict = Depends(get_cu
+         "logged_at": datetime.utcnow()
+     }
+     await db.food_logs.insert_one(food_log)
++    # Remove MongoDB _id field before returning
++    food_log.pop("_id", None)
+     return {"success": True, "message": "Food logged successfully", "log": food_log}
  
- // Protected routes
- router.get('/user/custom', authenticateToken, workoutController.getUserWorkouts);
-+router.get('/user/ai', authenticateToken, workoutController.getAIWorkouts);
- router.post('/', authenticateToken, workoutController.createWorkout);
- router.delete('/:id', authenticateToken, workoutController.deleteWorkout);
+ @api_router.get("/food")
+@@ -293,7 +295,7 @@ async def get_food_logs(date: Optional[str] = None, current_user: dict = Depends
+         thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+         query = {"user_id": user_id, "logged_at": {"$gte": thirty_days_ago}}
+     
+-    logs = await db.food_logs.find(query).sort("logged_at", -1).to_list(100)
++    logs = await db.food_logs.find(query, {"_id": 0}).sort("logged_at", -1).to_list(100)
+     return {"success": True, "logs": logs}
  
+ @api_router.get("/food/summary")
+@@ -479,7 +481,7 @@ async def get_user_ai_workouts(current_user: dict = Depends(get_current_user)):
+     workouts = await db.workouts.find({
+         "created_by": current_user["id"],
+         "is_ai_generated": True
+-    }).sort("created_at", -1).to_list(50)
++    }, {"_id": 0}).sort("created_at", -1).to_list(50)
+     
+     return {"success": True, "workouts": workouts}
+ 
+@@ -648,6 +650,8 @@ async def generate_ai_workout(request: AIWorkoutRequest, current_user: dict = De
+     }
+     
+     await db.workouts.insert_one(workout)
++    # Remove MongoDB _id field before returning
++    workout.pop("_id", None)
+     
+     return {
+         "success": True,
 diff --git a/model.patch b/model.patch
-index d5f0630..e69de29 100644
+index f07ec32..e69de29 100644
 --- a/model.patch
 +++ b/model.patch
-@@ -1,38 +0,0 @@
--diff --git a/backend/controllers/workoutController.js b/backend/controllers/workoutController.js
--index 8e2497c..38153b5 100644
----- a/backend/controllers/workoutController.js
--+++ b/backend/controllers/workoutController.js
--@@ -51,6 +51,33 @@ exports.getUserWorkouts = async (req, res) => {
--   }
-- };
+@@ -1,55 +0,0 @@
+-diff --git a/backend/routes/workouts.js b/backend/routes/workouts.js
+-index 6f52b3a..b02a7e5 100644
+---- a/backend/routes/workouts.js
+-+++ b/backend/routes/workouts.js
+-@@ -9,6 +9,7 @@ router.get('/:id', workoutController.getWorkoutById);
 - 
--+// Get user's AI-generated workouts
--+exports.getAIWorkouts = async (req, res) => {
--+  try {
--+    const userId = req.user.sub;
--+    
--+    const result = await pool.query(
--+      `SELECT w.*, 
--+        (SELECT COUNT(*) FROM workout_exercises WHERE workout_id = w.id) as exercise_count
--+       FROM workouts w
--+       WHERE w.created_by = $1 AND w.is_ai_generated = true
--+       ORDER BY w.created_at DESC`,
--+      [userId]
--+    );
--+    
--+    res.json({
--+      success: true,
--+      workouts: result.rows
--+    });
--+  } catch (error) {
--+    res.status(500).json({ 
--+      success: false, 
--+      message: 'Failed to fetch AI workouts',
--+      error: error.message 
--+    });
--+  }
--+};
--+
-- // Get workout by ID with exercises
-- exports.getWorkoutById = async (req, res) => {
--   try {
+- // Protected routes
+- router.get('/user/custom', authenticateToken, workoutController.getUserWorkouts);
+-+router.get('/user/ai', authenticateToken, workoutController.getAIWorkouts);
+- router.post('/', authenticateToken, workoutController.createWorkout);
+- router.delete('/:id', authenticateToken, workoutController.deleteWorkout);
+- 
+-diff --git a/model.patch b/model.patch
+-index d5f0630..e69de29 100644
+---- a/model.patch
+-+++ b/model.patch
+-@@ -1,38 +0,0 @@
+--diff --git a/backend/controllers/workoutController.js b/backend/controllers/workoutController.js
+--index 8e2497c..38153b5 100644
+----- a/backend/controllers/workoutController.js
+--+++ b/backend/controllers/workoutController.js
+--@@ -51,6 +51,33 @@ exports.getUserWorkouts = async (req, res) => {
+--   }
+-- };
+-- 
+--+// Get user's AI-generated workouts
+--+exports.getAIWorkouts = async (req, res) => {
+--+  try {
+--+    const userId = req.user.sub;
+--+    
+--+    const result = await pool.query(
+--+      `SELECT w.*, 
+--+        (SELECT COUNT(*) FROM workout_exercises WHERE workout_id = w.id) as exercise_count
+--+       FROM workouts w
+--+       WHERE w.created_by = $1 AND w.is_ai_generated = true
+--+       ORDER BY w.created_at DESC`,
+--+      [userId]
+--+    );
+--+    
+--+    res.json({
+--+      success: true,
+--+      workouts: result.rows
+--+    });
+--+  } catch (error) {
+--+    res.status(500).json({ 
+--+      success: false, 
+--+      message: 'Failed to fetch AI workouts',
+--+      error: error.message 
+--+    });
+--+  }
+--+};
+--+
+-- // Get workout by ID with exercises
+-- exports.getWorkoutById = async (req, res) => {
+--   try {
+diff --git a/test_result.md b/test_result.md
+index 187cba4..9d32afe 100644
+--- a/test_result.md
++++ b/test_result.md
+@@ -100,4 +100,117 @@
+ 
+ #====================================================================================================
+ # Testing Data - Main Agent and testing sub agent both should log testing data below this section
+-#====================================================================================================
+\ No newline at end of file
++#====================================================================================================
++
++user_problem_statement: "Test the FitForge backend API. The backend is running on http://localhost:8001/api. Please test these core flows: Authentication, Food/Calorie Tracking, AI Food Lookup, AI Workout Generation, and User Stats."
++
++backend:
++  - task: "Authentication System"
++    implemented: true
++    working: true
++    file: "server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++        - agent: "testing"
++        - comment: "User registration and login working correctly. JWT tokens generated and validated properly. Both register and login endpoints return proper access tokens."
++
++  - task: "Food Logging API"
++    implemented: true
++    working: true
++    file: "server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: false
++        - agent: "testing"
++        - comment: "Initial test failed with MongoDB ObjectId serialization error"
++        - working: true
++        - agent: "testing"
++        - comment: "Fixed MongoDB ObjectId serialization issue by excluding _id fields from responses. Food logging, retrieval, and deletion all working correctly."
++
++  - task: "Calorie Summary and Goal Management"
++    implemented: true
++    working: true
++    file: "server.py"
++    stuck_count: 0
++    priority: "high"
++    needs_retesting: false
++    status_history:
++        - working: true
++        - agent: "testing"
++        - comment: "Calorie summary endpoint working correctly, showing consumed, burned, net, goal, and remaining calories. Goal update functionality working properly."
++
++  - task: "AI Food Lookup"
++    implemented: true
++    working: true
++    file: "server.py"
++    stuck_count: 0
++    priority: "medium"
++    needs_retesting: false
++    status_history:
++        - working: true
++        - agent: "testing"
++        - comment: "AI food lookup working with fallback to common foods database. Returns proper nutrition information including calories, protein, carbs, and fat."
++
++  - task: "AI Workout Generation"
++    implemented: true
++    working: true
++    file: "server.py"
++    stuck_count: 0
++    priority: "medium"
++    needs_retesting: false
++    status_history:
++        - working: false
++        - agent: "testing"
++        - comment: "Initial test failed with MongoDB ObjectId serialization error"
++        - working: true
++        - agent: "testing"
++        - comment: "Fixed MongoDB ObjectId serialization issue. AI workout generation working correctly, creating workouts with exercises based on fitness goals, equipment, and level."
++
++  - task: "User Stats API"
++    implemented: true
++    working: true
++    file: "server.py"
++    stuck_count: 0
++    priority: "medium"
++    needs_retesting: false
++    status_history:
++        - working: true
++        - agent: "testing"
++        - comment: "User stats endpoint working correctly, returning current streak, total workouts, workouts this week, and total calories burned."
++
++  - task: "User Profile Management"
++    implemented: true
++    working: true
++    file: "server.py"
++    stuck_count: 0
++    priority: "medium"
++    needs_retesting: false
++    status_history:
++        - working: true
++        - agent: "testing"
++        - comment: "User profile retrieval working correctly, returning user information including ID, email, name, and fitness goals."
++
++frontend:
++  # Frontend testing not performed as per instructions
++
++metadata:
++  created_by: "testing_agent"
++  version: "1.0"
++  test_sequence: 1
++  run_ui: false
++
++test_plan:
++  current_focus:
++    - "All backend tasks completed and tested"
++  stuck_tasks: []
++  test_all: true
++  test_priority: "high_first"
++
++agent_communication:
++    - agent: "testing"
++    - message: "Completed comprehensive backend API testing. Fixed critical MongoDB ObjectId serialization issues in food logging, workout generation, and user AI workouts endpoints. All 12 test cases now passing successfully. Authentication, food tracking, AI features, and user stats all working correctly."
+\ No newline at end of file

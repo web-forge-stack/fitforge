@@ -14,13 +14,13 @@ import { router } from 'expo-router';
 import api from '../services/api';
 
 interface AIWorkout {
-  id: number;
+  id: string;
   name: string;
   type: string;
   difficulty: string;
   duration: number;
   description: string;
-  exercise_count: string;
+  exercises?: any[];
   created_at: string;
 }
 
@@ -128,7 +128,7 @@ export default function MyAIWorkoutsScreen() {
                     </View>
                     <View style={styles.metaItem}>
                       <Ionicons name="barbell-outline" size={14} color="#999" />
-                      <Text style={styles.metaText}>{workout.exercise_count} exercises</Text>
+                      <Text style={styles.metaText}>{workout.exercises?.length || 0} exercises</Text>
                     </View>
                     <View
                       style={[
