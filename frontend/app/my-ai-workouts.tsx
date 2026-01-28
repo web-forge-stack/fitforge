@@ -14,13 +14,13 @@ import { router } from 'expo-router';
 import api from '../services/api';
 
 interface AIWorkout {
-  id: number;
+  id: string;
   name: string;
   type: string;
   difficulty: string;
   duration: number;
   description: string;
-  exercise_count: string;
+  exercises?: any[];
   created_at: string;
 }
 
