@@ -102,7 +102,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (response.data.success) {
         const { user, accessToken, refreshToken } = response.data;
         await storage.setItem('accessToken', accessToken);
-        await storage.setItem('refreshToken', refreshToken);
+        if (refreshToken) {
+          await storage.setItem('refreshToken', refreshToken);
+        }
         setUser(user);
         
         // Check if onboarding is needed
@@ -114,7 +116,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     } catch (error: any) {
       console.error('Registration failed:', error);
-      throw new Error(error.response?.data?.message || 'Registration failed');
+      throw new Error(error.response?.data?.detail || error.response?.data?.message || 'Registration failed');
     }
   };
 
