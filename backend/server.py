@@ -493,25 +493,25 @@ Return ONLY a JSON object with no other text:
 
 @api_router.get("/workouts")
 async def get_workouts(current_user: dict = Depends(get_current_user)):
-    # Get pre-defined workouts
-    predefined = await db.workouts.find({"is_custom": {"$ne": True}}).to_list(50)
+    # Get pre-defined workouts (exclude _id)
+    predefined = await db.workouts.find({"is_custom": {"$ne": True}}, {"_id": 0}).to_list(50)
     # Get user's custom workouts
     custom = await db.workouts.find({
         "created_by": current_user["id"],
         "is_custom": True
-    }).to_list(50)
+    }, {"_id": 0}).to_list(50)
     
     return {"success": True, "workouts": predefined + custom}
 
 @api_router.get("/workouts/{workout_id}")
 async def get_workout(workout_id: str, current_user: dict = Depends(get_current_user)):
-    workout = await db.workouts.find_one({"id": workout_id})
+    workout = await db.workouts.find_one({"id": workout_id}, {"_id": 0})
     if not workout:
         raise HTTPException(status_code=404, detail="Workout not found")
     
-    # Get exercises for this workout
-    exercises = await db.workout_exercises.find({"workout_id": workout_id}).sort("order_index", 1).to_list(50)
-    workout["exercises"] = exercises
+    # Get exercises for this workout (exclude _id)
+    exercises = await db.workout_exercises.find({"workout_id": workout_id}, {"_id": 0}).sort("order_index", 1).to_list(50)
+    workout["exercises"] = exercises if exercises else workout.get("exercises", [])
     
     return {"success": True, "workout": workout}
 
