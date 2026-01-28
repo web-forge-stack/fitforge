@@ -1,0 +1,86 @@
+[
+  {
+    "test": "Health Check",
+    "success": true,
+    "message": "API is healthy",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:30.593846"
+  },
+  {
+    "test": "User Registration",
+    "success": true,
+    "message": "User registered successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:31.423695"
+  },
+  {
+    "test": "Get User Profile",
+    "success": true,
+    "message": "Profile retrieved successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:31.968509"
+  },
+  {
+    "test": "Log Food",
+    "success": false,
+    "message": "Food logging failed with status 520",
+    "details": "Internal Server Error",
+    "timestamp": "2026-01-28T17:18:32.541381"
+  },
+  {
+    "test": "Get Food Logs",
+    "success": false,
+    "message": "Get food logs failed with status 520",
+    "details": "Internal Server Error",
+    "timestamp": "2026-01-28T17:18:33.087226"
+  },
+  {
+    "test": "Get Calorie Summary",
+    "success": true,
+    "message": "Summary: 165 consumed, 2000 goal, 1835 remaining",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:33.633473"
+  },
+  {
+    "test": "Update Calorie Goal",
+    "success": true,
+    "message": "Calorie goal updated successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:34.177682"
+  },
+  {
+    "test": "AI Food Lookup",
+    "success": true,
+    "message": "Found nutrition for Apple: 95 calories",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:34.925497"
+  },
+  {
+    "test": "AI Workout Generation",
+    "success": false,
+    "message": "AI workout generation failed with status 520",
+    "details": "Internal Server Error",
+    "timestamp": "2026-01-28T17:18:35.466379"
+  },
+  {
+    "test": "Get User AI Workouts",
+    "success": false,
+    "message": "Get user AI workouts failed with status 520",
+    "details": "Internal Server Error",
+    "timestamp": "2026-01-28T17:18:36.034501"
+  },
+  {
+    "test": "Get User Stats",
+    "success": true,
+    "message": "Stats: 0 streak, 0 total workouts",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:36.584862"
+  },
+  {
+    "test": "Delete Food Log",
+    "success": false,
+    "message": "No food log ID available for deletion",
+    "details": null,
+    "timestamp": "2026-01-28T17:18:37.085634"
+  }
+]
