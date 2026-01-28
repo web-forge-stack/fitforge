@@ -187,9 +187,11 @@ async def login(credentials: UserLogin):
         raise HTTPException(status_code=401, detail="Invalid email or password")
     
     token = create_token(user["id"])
+    refresh_token = create_token(user["id"])  # In production, use different secret
     return {
         "success": True,
         "accessToken": token,
+        "refreshToken": refresh_token,
         "user": {"id": user["id"], "email": user["email"], "name": user["name"]}
     }
 
