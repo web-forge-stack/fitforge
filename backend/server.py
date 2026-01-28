@@ -417,7 +417,223 @@ async def update_calorie_goal(goal_data: CalorieGoalUpdate, current_user: dict =
     )
     return {"success": True, "message": "Calorie goal updated", "goal": goal_data.goal}
 
-# ============= AI FOOD LOOKUP (FREE HUGGING FACE) =============
+# ============= WEIGHT LOGGING =============
+
+@api_router.post("/logs/weight")
+async def log_weight(weight_data: WeightLogCreate, current_user: dict = Depends(get_current_user)):
+    weight_log = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "weight": weight_data.weight,
+        "notes": weight_data.notes,
+        "logged_at": datetime.utcnow()
+    }
+    await db.weight_logs.insert_one(weight_log)
+    
+    # Also update user's current weight
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {"weight": weight_data.weight, "updated_at": datetime.utcnow()}}
+    )
+    
+    return {"success": True, "message": "Weight logged successfully", "log": weight_log}
+
+@api_router.get("/logs/weight")
+async def get_weight_logs(current_user: dict = Depends(get_current_user)):
+    logs = await db.weight_logs.find(
+        {"user_id": current_user["id"]}, 
+        {"_id": 0}
+    ).sort("logged_at", -1).to_list(100)
+    return {"success": True, "logs": logs}
+
+# ============= USER DIET PREFERENCE =============
+
+@api_router.put("/users/diet-preference")
+async def update_diet_preference(pref: DietPreference, current_user: dict = Depends(get_current_user)):
+    await db.users.update_one(
+        {"id": current_user["id"]},
+        {"$set": {
+            "diet_type": pref.diet_type,
+            "protein_goal": pref.protein_goal,
+            "updated_at": datetime.utcnow()
+        }}
+    )
+    return {"success": True, "message": "Diet preference updated"}
+
+# ============= AI DIET GENERATOR =============
+
+@api_router.post("/ai/generate-diet")
+async def generate_ai_diet(request: AIDietRequest, current_user: dict = Depends(get_current_user)):
+    """Generate personalized diet plan based on user's profile"""
+    
+    # Get user data
+    user = current_user
+    weight = user.get("weight", 70)
+    height = user.get("height", 170)
+    age = user.get("age", 25)
+    fitness_goal = user.get("fitness_goal", "General Fitness")
+    calorie_goal = user.get("daily_calorie_goal", 2000)
+    
+    # Calculate BMI
+    height_m = height / 100
+    bmi = weight / (height_m * height_m) if height_m > 0 else 22
+    
+    # Calculate protein needs (based on fitness goal)
+    if "Muscle" in fitness_goal or "Stronger" in fitness_goal:
+        protein_per_kg = 1.8  # Higher for muscle building
+    elif "Weight" in fitness_goal:
+        protein_per_kg = 1.5  # Moderate for weight loss
+    else:
+        protein_per_kg = 1.2  # Standard
+    
+    daily_protein = int(weight * protein_per_kg)
+    daily_carbs = int((calorie_goal * 0.45) / 4)  # 45% of calories from carbs
+    daily_fat = int((calorie_goal * 0.25) / 9)  # 25% of calories from fat
+    
+    # Food databases by diet type
+    veg_proteins = [
+        {"name": "Paneer", "protein": 18, "calories": 265, "serving": "100g"},
+        {"name": "Greek Yogurt", "protein": 10, "calories": 59, "serving": "100g"},
+        {"name": "Lentils (Dal)", "protein": 9, "calories": 116, "serving": "100g cooked"},
+        {"name": "Chickpeas", "protein": 9, "calories": 164, "serving": "100g"},
+        {"name": "Tofu", "protein": 8, "calories": 76, "serving": "100g"},
+        {"name": "Cottage Cheese", "protein": 11, "calories": 98, "serving": "100g"},
+        {"name": "Quinoa", "protein": 4, "calories": 120, "serving": "100g cooked"},
+        {"name": "Eggs", "protein": 13, "calories": 155, "serving": "2 large"},
+        {"name": "Milk", "protein": 3.4, "calories": 42, "serving": "100ml"},
+        {"name": "Almonds", "protein": 21, "calories": 579, "serving": "100g"},
+    ]
+    
+    nonveg_proteins = [
+        {"name": "Chicken Breast", "protein": 31, "calories": 165, "serving": "100g"},
+        {"name": "Salmon", "protein": 20, "calories": 208, "serving": "100g"},
+        {"name": "Eggs", "protein": 13, "calories": 155, "serving": "2 large"},
+        {"name": "Tuna", "protein": 29, "calories": 132, "serving": "100g"},
+        {"name": "Lean Beef", "protein": 26, "calories": 250, "serving": "100g"},
+        {"name": "Turkey Breast", "protein": 29, "calories": 135, "serving": "100g"},
+        {"name": "Shrimp", "protein": 24, "calories": 99, "serving": "100g"},
+        {"name": "Greek Yogurt", "protein": 10, "calories": 59, "serving": "100g"},
+        {"name": "Cottage Cheese", "protein": 11, "calories": 98, "serving": "100g"},
+    ]
+    
+    vegan_proteins = [
+        {"name": "Tofu", "protein": 8, "calories": 76, "serving": "100g"},
+        {"name": "Tempeh", "protein": 19, "calories": 193, "serving": "100g"},
+        {"name": "Lentils", "protein": 9, "calories": 116, "serving": "100g cooked"},
+        {"name": "Chickpeas", "protein": 9, "calories": 164, "serving": "100g"},
+        {"name": "Black Beans", "protein": 9, "calories": 132, "serving": "100g"},
+        {"name": "Quinoa", "protein": 4, "calories": 120, "serving": "100g cooked"},
+        {"name": "Edamame", "protein": 11, "calories": 121, "serving": "100g"},
+        {"name": "Peanut Butter", "protein": 25, "calories": 588, "serving": "100g"},
+        {"name": "Seitan", "protein": 25, "calories": 370, "serving": "100g"},
+    ]
+    
+    carb_sources = [
+        {"name": "Brown Rice", "carbs": 23, "calories": 111, "serving": "100g cooked"},
+        {"name": "Oatmeal", "carbs": 27, "calories": 158, "serving": "100g cooked"},
+        {"name": "Sweet Potato", "carbs": 20, "calories": 86, "serving": "100g"},
+        {"name": "Whole Wheat Bread", "carbs": 41, "calories": 247, "serving": "100g"},
+        {"name": "Banana", "carbs": 23, "calories": 89, "serving": "1 medium"},
+        {"name": "Quinoa", "carbs": 21, "calories": 120, "serving": "100g cooked"},
+    ]
+    
+    healthy_fats = [
+        {"name": "Avocado", "fat": 15, "calories": 160, "serving": "100g"},
+        {"name": "Olive Oil", "fat": 14, "calories": 119, "serving": "1 tbsp"},
+        {"name": "Almonds", "fat": 50, "calories": 579, "serving": "100g"},
+        {"name": "Chia Seeds", "fat": 31, "calories": 486, "serving": "100g"},
+        {"name": "Peanut Butter", "fat": 50, "calories": 588, "serving": "100g"},
+    ]
+    
+    # Select protein sources based on diet type
+    if request.diet_type == "vegetarian":
+        proteins = veg_proteins
+    elif request.diet_type == "vegan":
+        proteins = vegan_proteins
+    else:
+        proteins = nonveg_proteins
+    
+    # Generate meal plan
+    meals_per_day = request.meals_per_day
+    calories_per_meal = calorie_goal // meals_per_day
+    protein_per_meal = daily_protein // meals_per_day
+    
+    import random
+    
+    meal_plan = []
+    meal_names = ["Breakfast", "Lunch", "Dinner", "Snack 1", "Snack 2"]
+    
+    for i in range(meals_per_day):
+        meal_name = meal_names[i] if i < len(meal_names) else f"Meal {i+1}"
+        
+        # Select foods for this meal
+        protein_food = random.choice(proteins)
+        carb_food = random.choice(carb_sources)
+        fat_food = random.choice(healthy_fats)
+        
+        meal = {
+            "meal": meal_name,
+            "foods": [
+                {**protein_food, "category": "protein"},
+                {**carb_food, "category": "carbs"},
+            ],
+            "estimated_calories": protein_food["calories"] + carb_food["calories"],
+            "estimated_protein": protein_food["protein"] + carb_food.get("protein", 0),
+        }
+        
+        # Add fat source to some meals
+        if i < 2:  # Breakfast and Lunch
+            meal["foods"].append({**fat_food, "category": "fat"})
+            meal["estimated_calories"] += fat_food["calories"]
+        
+        meal_plan.append(meal)
+    
+    # Save diet plan to database
+    diet_plan = {
+        "id": str(uuid.uuid4()),
+        "user_id": current_user["id"],
+        "diet_type": request.diet_type,
+        "bmi": round(bmi, 1),
+        "daily_targets": {
+            "calories": calorie_goal,
+            "protein": daily_protein,
+            "carbs": daily_carbs,
+            "fat": daily_fat
+        },
+        "meals": meal_plan,
+        "tips": [
+            f"Aim for {daily_protein}g protein daily to meet your {fitness_goal} goal",
+            "Drink at least 8 glasses of water daily",
+            "Eat protein with every meal to maintain muscle mass",
+            f"Your BMI is {round(bmi, 1)} - {'keep maintaining!' if 18.5 <= bmi <= 24.9 else 'adjust portions based on goal'}",
+        ],
+        "created_at": datetime.utcnow()
+    }
+    
+    await db.diet_plans.insert_one(diet_plan)
+    
+    # Remove _id before returning
+    diet_plan.pop("_id", None)
+    
+    return {
+        "success": True,
+        "message": "Diet plan generated successfully",
+        "diet_plan": diet_plan
+    }
+
+@api_router.get("/ai/diet-plan")
+async def get_diet_plan(current_user: dict = Depends(get_current_user)):
+    """Get user's latest diet plan"""
+    plan = await db.diet_plans.find_one(
+        {"user_id": current_user["id"]},
+        {"_id": 0},
+        sort=[("created_at", -1)]
+    )
+    
+    if not plan:
+        return {"success": False, "message": "No diet plan found. Generate one first."}
+    
+    return {"success": True, "diet_plan": plan}
 
 @api_router.post("/ai/food-lookup")
 async def ai_food_lookup(request: AIFoodLookupRequest, current_user: dict = Depends(get_current_user)):
