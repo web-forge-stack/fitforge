@@ -421,8 +421,9 @@ async def update_calorie_goal(goal_data: CalorieGoalUpdate, current_user: dict =
 
 @api_router.post("/logs/weight")
 async def log_weight(weight_data: WeightLogCreate, current_user: dict = Depends(get_current_user)):
+    log_id = str(uuid.uuid4())
     weight_log = {
-        "id": str(uuid.uuid4()),
+        "id": log_id,
         "user_id": current_user["id"],
         "weight": weight_data.weight,
         "notes": weight_data.notes,
@@ -436,10 +437,17 @@ async def log_weight(weight_data: WeightLogCreate, current_user: dict = Depends(
         {"$set": {"weight": weight_data.weight, "updated_at": datetime.utcnow()}}
     )
     
-    # Remove _id before returning
-    weight_log.pop("_id", None)
-    
-    return {"success": True, "message": "Weight logged successfully", "log": weight_log}
+    return {
+        "success": True, 
+        "message": "Weight logged successfully", 
+        "log": {
+            "id": log_id,
+            "user_id": current_user["id"],
+            "weight": weight_data.weight,
+            "notes": weight_data.notes,
+            "logged_at": weight_log["logged_at"].isoformat()
+        }
+    }
 
 @api_router.get("/logs/weight")
 async def get_weight_logs(current_user: dict = Depends(get_current_user)):
