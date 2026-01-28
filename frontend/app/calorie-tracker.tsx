@@ -9,6 +9,8 @@ import {
   Alert,
   RefreshControl,
   Modal,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -21,6 +23,8 @@ export default function CalorieTrackerScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showAddFood, setShowAddFood] = useState(false);
+  const [showGoalModal, setShowGoalModal] = useState(false);
+  const [newGoal, setNewGoal] = useState('');
   const [foodForm, setFoodForm] = useState({
     food_name: '',
     calories: '',
@@ -96,13 +100,43 @@ export default function CalorieTrackerScreen() {
     }
   };
 
-  const handleDeleteFood = async (id: number) => {
+  const handleDeleteFood = async (id: string) => {
+    Alert.alert(
+      'Delete Food',
+      'Are you sure you want to delete this entry?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.delete(`/food/${id}`);
+              loadData();
+            } catch (error) {
+              Alert.alert('Error', 'Failed to delete food log');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleUpdateGoal = async () => {
+    const goalValue = parseInt(newGoal);
+    if (!goalValue || goalValue < 500 || goalValue > 10000) {
+      Alert.alert('Error', 'Please enter a valid goal between 500 and 10000');
+      return;
+    }
+
     try {
-      await api.delete(`/food/${id}`);
-      Alert.alert('Success', 'Food log deleted');
+      await api.put('/food/goal', { goal: goalValue });
+      Alert.alert('Success', 'Calorie goal updated!');
+      setShowGoalModal(false);
+      setNewGoal('');
       loadData();
     } catch (error) {
-      Alert.alert('Error', 'Failed to delete food log');
+      Alert.alert('Error', 'Failed to update goal');
     }
   };
 
@@ -116,6 +150,16 @@ export default function CalorieTrackerScreen() {
     }
   };
 
+  const getMealColor = (type: string) => {
+    switch (type) {
+      case 'breakfast': return '#FF9500';
+      case 'lunch': return '#34C759';
+      case 'dinner': return '#5E5CE6';
+      case 'snack': return '#007AFF';
+      default: return '#666';
+    }
+  };
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -124,7 +168,8 @@ export default function CalorieTrackerScreen() {
     );
   }
 
-  const percentConsumed = summary ? (summary.consumed / summary.goal) * 100 : 0;
+  const percentConsumed = summary ? Math.min((summary.consumed / summary.goal) * 100, 100) : 0;
+  const isOverGoal = summary && summary.net > summary.goal;
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -145,96 +190,183 @@ export default function CalorieTrackerScreen() {
         style={styles.scrollView}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FFF" />}
       >
-        {/* Daily Summary */}
+        {/* Daily Summary Card */}
         <View style={styles.summaryCard}>
-          <View style={styles.calorieProgress}>
-            <View style={styles.calorieNumbers}>
-              <Text style={styles.calorieConsumed}>{summary?.consumed || 0}</Text>
-              <Text style={styles.calorieLabel}>consumed</Text>
-            </View>
-            <View style={styles.progressCircle}>
-              <View style={[styles.progressFill, { width: `${Math.min(percentConsumed, 100)}%` }]} />
-            </View>
-            <View style={styles.calorieNumbers}>
-              <Text style={styles.calorieGoal}>{summary?.goal || 2000}</Text>
-              <Text style={styles.calorieLabel}>goal</Text>
+          <TouchableOpacity style={styles.goalEditButton} onPress={() => {
+            setNewGoal(summary?.goal?.toString() || '2000');
+            setShowGoalModal(true);
+          }}>
+            <Ionicons name="settings-outline" size={18} color="#666" />
+          </TouchableOpacity>
+
+          {/* Main Calorie Display */}
+          <View style={styles.mainCalorieSection}>
+            <View style={styles.calorieCircle}>
+              <Text style={[styles.netCalories, isOverGoal && styles.overGoal]}>
+                {summary?.remaining || 0}
+              </Text>
+              <Text style={styles.remainingLabel}>remaining</Text>
             </View>
           </View>
 
-          <View style={styles.statsRow}>
-            <View style={styles.statBox}>
-              <Ionicons name="flame" size={20} color="#FF6B00" />
-              <Text style={styles.statValue}>{summary?.burned || 0}</Text>
-              <Text style={styles.statLabel}>Burned</Text>
+          {/* Progress Bar */}
+          <View style={styles.progressContainer}>
+            <View style={styles.progressBar}>
+              <View 
+                style={[
+                  styles.progressFill, 
+                  { width: `${percentConsumed}%` },
+                  isOverGoal && styles.progressOverGoal
+                ]} 
+              />
             </View>
-            <View style={styles.statBox}>
-              <Ionicons name="analytics" size={20} color="#34C759" />
-              <Text style={styles.statValue}>{summary?.net || 0}</Text>
-              <Text style={styles.statLabel}>Net</Text>
+            <View style={styles.progressLabels}>
+              <Text style={styles.progressText}>0</Text>
+              <Text style={styles.progressText}>{summary?.goal || 2000} cal goal</Text>
             </View>
-            <View style={styles.statBox}>
-              <Ionicons name="trending-down" size={20} color="#007AFF" />
-              <Text style={styles.statValue}>{summary?.remaining || 0}</Text>
-              <Text style={styles.statLabel}>Remaining</Text>
+          </View>
+
+          {/* Calories In/Out */}
+          <View style={styles.calorieBalanceRow}>
+            <View style={styles.calorieBalanceItem}>
+              <View style={[styles.balanceIcon, { backgroundColor: 'rgba(52, 199, 89, 0.15)' }]}>
+                <Ionicons name="arrow-down" size={20} color="#34C759" />
+              </View>
+              <View>
+                <Text style={styles.balanceValue}>{summary?.consumed || 0}</Text>
+                <Text style={styles.balanceLabel}>Consumed</Text>
+              </View>
+            </View>
+            
+            <View style={styles.balanceDivider} />
+            
+            <View style={styles.calorieBalanceItem}>
+              <View style={[styles.balanceIcon, { backgroundColor: 'rgba(255, 107, 0, 0.15)' }]}>
+                <Ionicons name="flame" size={20} color="#FF6B00" />
+              </View>
+              <View>
+                <Text style={styles.balanceValue}>{summary?.burned || 0}</Text>
+                <Text style={styles.balanceLabel}>Burned</Text>
+              </View>
+            </View>
+            
+            <View style={styles.balanceDivider} />
+            
+            <View style={styles.calorieBalanceItem}>
+              <View style={[styles.balanceIcon, { backgroundColor: 'rgba(0, 122, 255, 0.15)' }]}>
+                <Ionicons name="analytics" size={20} color="#007AFF" />
+              </View>
+              <View>
+                <Text style={[styles.balanceValue, isOverGoal && styles.overGoal]}>
+                  {summary?.net || 0}
+                </Text>
+                <Text style={styles.balanceLabel}>Net</Text>
+              </View>
             </View>
           </View>
 
           {/* Macros */}
-          <View style={styles.macrosRow}>
-            <View style={styles.macroItem}>
-              <Text style={styles.macroValue}>{summary?.protein?.toFixed(0) || 0}g</Text>
-              <Text style={styles.macroLabel}>Protein</Text>
-            </View>
-            <View style={styles.macroItem}>
-              <Text style={styles.macroValue}>{summary?.carbs?.toFixed(0) || 0}g</Text>
-              <Text style={styles.macroLabel}>Carbs</Text>
-            </View>
-            <View style={styles.macroItem}>
-              <Text style={styles.macroValue}>{summary?.fat?.toFixed(0) || 0}g</Text>
-              <Text style={styles.macroLabel}>Fat</Text>
+          <View style={styles.macrosSection}>
+            <Text style={styles.macrosTitle}>Today's Macros</Text>
+            <View style={styles.macrosRow}>
+              <View style={styles.macroItem}>
+                <View style={[styles.macroBar, { backgroundColor: '#FF3B30' }]}>
+                  <Text style={styles.macroBarValue}>{summary?.protein?.toFixed(0) || 0}g</Text>
+                </View>
+                <Text style={styles.macroLabel}>Protein</Text>
+              </View>
+              <View style={styles.macroItem}>
+                <View style={[styles.macroBar, { backgroundColor: '#FF9500' }]}>
+                  <Text style={styles.macroBarValue}>{summary?.carbs?.toFixed(0) || 0}g</Text>
+                </View>
+                <Text style={styles.macroLabel}>Carbs</Text>
+              </View>
+              <View style={styles.macroItem}>
+                <View style={[styles.macroBar, { backgroundColor: '#5E5CE6' }]}>
+                  <Text style={styles.macroBarValue}>{summary?.fat?.toFixed(0) || 0}g</Text>
+                </View>
+                <Text style={styles.macroLabel}>Fat</Text>
+              </View>
             </View>
           </View>
         </View>
 
-        {/* Add Food Button */}
-        <TouchableOpacity style={styles.addButton} onPress={() => setShowAddFood(true)}>
-          <Ionicons name="add-circle" size={24} color="#FFF" />
-          <Text style={styles.addButtonText}>Log Food</Text>
-        </TouchableOpacity>
+        {/* Action Buttons */}
+        <View style={styles.actionButtons}>
+          <TouchableOpacity style={styles.addButton} onPress={() => setShowAddFood(true)}>
+            <Ionicons name="add-circle" size={24} color="#FFF" />
+            <Text style={styles.addButtonText}>Log Food</Text>
+          </TouchableOpacity>
+          <TouchableOpacity 
+            style={[styles.addButton, styles.aiButton]} 
+            onPress={() => router.push('/food-search')}
+          >
+            <Ionicons name="sparkles" size={24} color="#FFF" />
+            <Text style={styles.addButtonText}>AI Search</Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Today's Meals */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Today's Meals</Text>
+          <Text style={styles.sectionTitle}>Today's Meals ({foodLogs.length})</Text>
           {foodLogs.length === 0 ? (
             <View style={styles.emptyState}>
               <Ionicons name="restaurant-outline" size={48} color="#666" />
               <Text style={styles.emptyText}>No meals logged yet</Text>
+              <Text style={styles.emptySubtext}>Tap "Log Food" or use AI Search to add meals</Text>
             </View>
           ) : (
             foodLogs.map((log) => (
               <View key={log.id} style={styles.foodCard}>
-                <View style={styles.mealIconContainer}>
-                  <Ionicons name={getMealIcon(log.meal_type)} size={24} color="#007AFF" />
+                <View style={[styles.mealIconContainer, { backgroundColor: `${getMealColor(log.meal_type)}20` }]}>
+                  <Ionicons name={getMealIcon(log.meal_type)} size={24} color={getMealColor(log.meal_type)} />
                 </View>
                 <View style={styles.foodInfo}>
                   <Text style={styles.foodName}>{log.food_name}</Text>
-                  <Text style={styles.foodDetails}>
-                    {log.calories} cal • {log.serving_size || 'serving'}
-                  </Text>
-                  <Text style={styles.mealType}>{log.meal_type}</Text>
+                  <View style={styles.foodMetaRow}>
+                    <Text style={styles.mealType}>{log.meal_type}</Text>
+                    {log.serving_size && <Text style={styles.foodDetails}> • {log.serving_size}</Text>}
+                  </View>
+                  <View style={styles.foodNutritionRow}>
+                    <Text style={styles.foodCalories}>{log.calories} cal</Text>
+                    {log.protein && <Text style={styles.foodMacro}>P: {log.protein}g</Text>}
+                    {log.carbs && <Text style={styles.foodMacro}>C: {log.carbs}g</Text>}
+                    {log.fat && <Text style={styles.foodMacro}>F: {log.fat}g</Text>}
+                  </View>
                 </View>
-                <TouchableOpacity onPress={() => handleDeleteFood(log.id)}>
+                <TouchableOpacity 
+                  style={styles.deleteButton}
+                  onPress={() => handleDeleteFood(log.id)}
+                >
                   <Ionicons name="trash-outline" size={20} color="#FF3B30" />
                 </TouchableOpacity>
               </View>
             ))
           )}
         </View>
+
+        {/* Tips Section */}
+        <View style={styles.tipsCard}>
+          <Ionicons name="bulb" size={24} color="#FF9500" />
+          <View style={styles.tipsContent}>
+            <Text style={styles.tipsTitle}>Tip</Text>
+            <Text style={styles.tipsText}>
+              {summary?.remaining > 500 
+                ? "You have plenty of calories left! Consider a protein-rich snack."
+                : summary?.remaining > 0
+                ? "Almost at your goal! Choose wisely for your remaining calories."
+                : "You've reached your calorie goal for today. Great job staying on track!"}
+            </Text>
+          </View>
+        </View>
       </ScrollView>
 
       {/* Add Food Modal */}
       <Modal visible={showAddFood} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView 
+          style={styles.modalOverlay}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Log Food</Text>
@@ -259,37 +391,41 @@ export default function CalorieTrackerScreen() {
                 onChangeText={(text) => setFoodForm({ ...foodForm, calories: text })}
                 keyboardType="number-pad"
               />
-              <TextInput
-                style={styles.input}
-                placeholder="Protein (g)"
-                placeholderTextColor="#666"
-                value={foodForm.protein}
-                onChangeText={(text) => setFoodForm({ ...foodForm, protein: text })}
-                keyboardType="decimal-pad"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Carbs (g)"
-                placeholderTextColor="#666"
-                value={foodForm.carbs}
-                onChangeText={(text) => setFoodForm({ ...foodForm, carbs: text })}
-                keyboardType="decimal-pad"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Fat (g)"
-                placeholderTextColor="#666"
-                value={foodForm.fat}
-                onChangeText={(text) => setFoodForm({ ...foodForm, fat: text })}
-                keyboardType="decimal-pad"
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Serving size"
-                placeholderTextColor="#666"
-                value={foodForm.serving_size}
-                onChangeText={(text) => setFoodForm({ ...foodForm, serving_size: text })}
-              />
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={[styles.input, styles.inputHalf]}
+                  placeholder="Protein (g)"
+                  placeholderTextColor="#666"
+                  value={foodForm.protein}
+                  onChangeText={(text) => setFoodForm({ ...foodForm, protein: text })}
+                  keyboardType="decimal-pad"
+                />
+                <TextInput
+                  style={[styles.input, styles.inputHalf]}
+                  placeholder="Carbs (g)"
+                  placeholderTextColor="#666"
+                  value={foodForm.carbs}
+                  onChangeText={(text) => setFoodForm({ ...foodForm, carbs: text })}
+                  keyboardType="decimal-pad"
+                />
+              </View>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={[styles.input, styles.inputHalf]}
+                  placeholder="Fat (g)"
+                  placeholderTextColor="#666"
+                  value={foodForm.fat}
+                  onChangeText={(text) => setFoodForm({ ...foodForm, fat: text })}
+                  keyboardType="decimal-pad"
+                />
+                <TextInput
+                  style={[styles.input, styles.inputHalf]}
+                  placeholder="Serving size"
+                  placeholderTextColor="#666"
+                  value={foodForm.serving_size}
+                  onChangeText={(text) => setFoodForm({ ...foodForm, serving_size: text })}
+                />
+              </View>
 
               <Text style={styles.label}>Meal Type</Text>
               <View style={styles.mealTypeGrid}>
@@ -302,6 +438,11 @@ export default function CalorieTrackerScreen() {
                     ]}
                     onPress={() => setFoodForm({ ...foodForm, meal_type: type })}
                   >
+                    <Ionicons 
+                      name={getMealIcon(type)} 
+                      size={18} 
+                      color={foodForm.meal_type === type ? '#FFF' : '#999'} 
+                    />
                     <Text
                       style={[
                         styles.mealTypeText,
@@ -318,6 +459,37 @@ export default function CalorieTrackerScreen() {
                 <Text style={styles.submitButtonText}>Log Food</Text>
               </TouchableOpacity>
             </ScrollView>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      {/* Goal Edit Modal */}
+      <Modal visible={showGoalModal} animationType="fade" transparent>
+        <View style={styles.goalModalOverlay}>
+          <View style={styles.goalModalContent}>
+            <Text style={styles.goalModalTitle}>Set Daily Calorie Goal</Text>
+            <TextInput
+              style={styles.goalInput}
+              placeholder="Enter calorie goal"
+              placeholderTextColor="#666"
+              value={newGoal}
+              onChangeText={setNewGoal}
+              keyboardType="number-pad"
+            />
+            <View style={styles.goalModalButtons}>
+              <TouchableOpacity 
+                style={styles.goalCancelButton}
+                onPress={() => setShowGoalModal(false)}
+              >
+                <Text style={styles.goalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity 
+                style={styles.goalSaveButton}
+                onPress={handleUpdateGoal}
+              >
+                <Text style={styles.goalSaveText}>Save</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -358,7 +530,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#007AFF',
+    backgroundColor: '#5E5CE6',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -375,91 +547,150 @@ const styles = StyleSheet.create({
     margin: 20,
     borderRadius: 20,
     padding: 24,
+    position: 'relative',
   },
-  calorieProgress: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  goalEditButton: {
+    position: 'absolute',
+    top: 16,
+    right: 16,
+    padding: 8,
+  },
+  mainCalorieSection: {
     alignItems: 'center',
     marginBottom: 24,
   },
-  calorieNumbers: {
+  calorieCircle: {
     alignItems: 'center',
   },
-  calorieConsumed: {
-    fontSize: 32,
+  netCalories: {
+    fontSize: 48,
     fontWeight: 'bold',
     color: '#34C759',
   },
-  calorieGoal: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: '#999',
+  overGoal: {
+    color: '#FF3B30',
   },
-  calorieLabel: {
-    fontSize: 12,
+  remainingLabel: {
+    fontSize: 14,
     color: '#999',
     marginTop: 4,
   },
-  progressCircle: {
-    flex: 1,
+  progressContainer: {
+    marginBottom: 24,
+  },
+  progressBar: {
     height: 8,
     backgroundColor: '#2C2C2E',
     borderRadius: 4,
-    marginHorizontal: 16,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     backgroundColor: '#34C759',
+    borderRadius: 4,
   },
-  statsRow: {
+  progressOverGoal: {
+    backgroundColor: '#FF3B30',
+  },
+  progressLabels: {
     flexDirection: 'row',
-    gap: 12,
-    marginBottom: 24,
+    justifyContent: 'space-between',
+    marginTop: 8,
   },
-  statBox: {
-    flex: 1,
-    backgroundColor: '#2C2C2E',
-    borderRadius: 12,
-    padding: 12,
+  progressText: {
+    fontSize: 12,
+    color: '#666',
+  },
+  calorieBalanceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 4,
+    marginBottom: 24,
+    paddingVertical: 16,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: '#2C2C2E',
   },
-  statValue: {
-    fontSize: 20,
+  calorieBalanceItem: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  balanceIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  balanceValue: {
+    fontSize: 18,
     fontWeight: 'bold',
     color: '#FFF',
   },
-  statLabel: {
+  balanceLabel: {
     fontSize: 11,
     color: '#999',
+    marginTop: 2,
+  },
+  balanceDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: '#2C2C2E',
+  },
+  macrosSection: {
+    marginTop: 8,
+  },
+  macrosTitle: {
+    fontSize: 14,
+    color: '#999',
+    marginBottom: 12,
+    textAlign: 'center',
   },
   macrosRow: {
     flexDirection: 'row',
     justifyContent: 'space-around',
+    gap: 12,
   },
   macroItem: {
+    flex: 1,
     alignItems: 'center',
   },
-  macroValue: {
-    fontSize: 18,
+  macroBar: {
+    width: '100%',
+    borderRadius: 8,
+    padding: 12,
+    alignItems: 'center',
+  },
+  macroBarValue: {
+    fontSize: 16,
     fontWeight: '600',
     color: '#FFF',
-    marginBottom: 4,
   },
   macroLabel: {
     fontSize: 12,
     color: '#999',
+    marginTop: 8,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    gap: 12,
+    marginBottom: 20,
   },
   addButton: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#007AFF',
-    marginHorizontal: 20,
     borderRadius: 16,
     padding: 16,
     gap: 8,
+  },
+  aiButton: {
+    backgroundColor: '#5E5CE6',
   },
   addButtonText: {
     color: '#FFF',
@@ -478,11 +709,20 @@ const styles = StyleSheet.create({
   emptyState: {
     alignItems: 'center',
     padding: 40,
+    backgroundColor: '#1C1C1E',
+    borderRadius: 16,
   },
   emptyText: {
     fontSize: 16,
-    color: '#999',
+    color: '#FFF',
     marginTop: 12,
+    fontWeight: '600',
+  },
+  emptySubtext: {
+    fontSize: 14,
+    color: '#666',
+    marginTop: 4,
+    textAlign: 'center',
   },
   foodCard: {
     flexDirection: 'row',
@@ -494,10 +734,9 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   mealIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    backgroundColor: 'rgba(0, 122, 255, 0.15)',
+    width: 48,
+    height: 48,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -510,15 +749,61 @@ const styles = StyleSheet.create({
     color: '#FFF',
     marginBottom: 4,
   },
-  foodDetails: {
-    fontSize: 13,
-    color: '#999',
-    marginBottom: 2,
+  foodMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 4,
   },
   mealType: {
     fontSize: 12,
-    color: '#666',
+    color: '#007AFF',
     textTransform: 'capitalize',
+    fontWeight: '500',
+  },
+  foodDetails: {
+    fontSize: 12,
+    color: '#666',
+  },
+  foodNutritionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  foodCalories: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#34C759',
+  },
+  foodMacro: {
+    fontSize: 12,
+    color: '#999',
+  },
+  deleteButton: {
+    padding: 8,
+  },
+  tipsCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#1C1C1E',
+    margin: 20,
+    marginTop: 0,
+    borderRadius: 16,
+    padding: 16,
+    gap: 12,
+  },
+  tipsContent: {
+    flex: 1,
+  },
+  tipsTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#FF9500',
+    marginBottom: 4,
+  },
+  tipsText: {
+    fontSize: 14,
+    color: '#999',
+    lineHeight: 20,
   },
   modalOverlay: {
     flex: 1,
@@ -555,6 +840,13 @@ const styles = StyleSheet.create({
     color: '#FFF',
     marginBottom: 12,
   },
+  inputRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  inputHalf: {
+    flex: 1,
+  },
   label: {
     fontSize: 16,
     fontWeight: '600',
@@ -569,10 +861,13 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   mealTypeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#2C2C2E',
-    borderRadius: 20,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    gap: 8,
   },
   mealTypeChipActive: {
     backgroundColor: '#007AFF',
@@ -592,8 +887,67 @@ const styles = StyleSheet.create({
     padding: 18,
     alignItems: 'center',
     marginTop: 8,
+    marginBottom: 40,
   },
   submitButtonText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  goalModalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.8)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  goalModalContent: {
+    backgroundColor: '#1C1C1E',
+    borderRadius: 20,
+    padding: 24,
+    width: '100%',
+    maxWidth: 320,
+  },
+  goalModalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#FFF',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  goalInput: {
+    backgroundColor: '#2C2C2E',
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 18,
+    color: '#FFF',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  goalModalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  goalCancelButton: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#2C2C2E',
+    alignItems: 'center',
+  },
+  goalCancelText: {
+    color: '#999',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  goalSaveButton: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 12,
+    backgroundColor: '#007AFF',
+    alignItems: 'center',
+  },
+  goalSaveText: {
     color: '#FFF',
     fontSize: 16,
     fontWeight: '600',
