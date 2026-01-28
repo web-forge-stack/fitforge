@@ -76,7 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const { user, accessToken, refreshToken } = response.data;
         console.log('💾 Storing tokens...');
         await storage.setItem('accessToken', accessToken);
-        await storage.setItem('refreshToken', refreshToken);
+        if (refreshToken) {
+          await storage.setItem('refreshToken', refreshToken);
+        }
         setUser(user);
         
         // Check if onboarding is needed
@@ -92,7 +94,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('❌ Login failed:', error);
       console.error('Response data:', error.response?.data);
       console.error('Status:', error.response?.status);
-      throw new Error(error.response?.data?.message || 'Login failed');
+      throw new Error(error.response?.data?.detail || error.response?.data?.message || 'Login failed');
     }
   };
 
