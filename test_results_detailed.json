@@ -4,83 +4,83 @@
     "success": true,
     "message": "API is healthy",
     "details": null,
-    "timestamp": "2026-01-28T17:18:30.593846"
+    "timestamp": "2026-01-28T17:19:53.841276"
   },
   {
-    "test": "User Registration",
+    "test": "User Login",
     "success": true,
-    "message": "User registered successfully",
+    "message": "User logged in successfully",
     "details": null,
-    "timestamp": "2026-01-28T17:18:31.423695"
+    "timestamp": "2026-01-28T17:19:54.654670"
   },
   {
     "test": "Get User Profile",
     "success": true,
     "message": "Profile retrieved successfully",
     "details": null,
-    "timestamp": "2026-01-28T17:18:31.968509"
+    "timestamp": "2026-01-28T17:19:55.195513"
   },
   {
     "test": "Log Food",
-    "success": false,
-    "message": "Food logging failed with status 520",
-    "details": "Internal Server Error",
-    "timestamp": "2026-01-28T17:18:32.541381"
+    "success": true,
+    "message": "Food logged successfully",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:55.737719"
   },
   {
     "test": "Get Food Logs",
-    "success": false,
-    "message": "Get food logs failed with status 520",
-    "details": "Internal Server Error",
-    "timestamp": "2026-01-28T17:18:33.087226"
+    "success": true,
+    "message": "Retrieved 2 food logs",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:56.282349"
   },
   {
     "test": "Get Calorie Summary",
     "success": true,
-    "message": "Summary: 165 consumed, 2000 goal, 1835 remaining",
+    "message": "Summary: 330 consumed, 2200 goal, 1870 remaining",
     "details": null,
-    "timestamp": "2026-01-28T17:18:33.633473"
+    "timestamp": "2026-01-28T17:19:56.824212"
   },
   {
     "test": "Update Calorie Goal",
     "success": true,
     "message": "Calorie goal updated successfully",
     "details": null,
-    "timestamp": "2026-01-28T17:18:34.177682"
+    "timestamp": "2026-01-28T17:19:57.365459"
   },
   {
     "test": "AI Food Lookup",
     "success": true,
     "message": "Found nutrition for Apple: 95 calories",
     "details": null,
-    "timestamp": "2026-01-28T17:18:34.925497"
+    "timestamp": "2026-01-28T17:19:58.044599"
   },
   {
     "test": "AI Workout Generation",
-    "success": false,
-    "message": "AI workout generation failed with status 520",
-    "details": "Internal Server Error",
-    "timestamp": "2026-01-28T17:18:35.466379"
+    "success": true,
+    "message": "Generated workout with 3 exercises",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:58.592012"
   },
   {
     "test": "Get User AI Workouts",
-    "success": false,
-    "message": "Get user AI workouts failed with status 520",
-    "details": "Internal Server Error",
-    "timestamp": "2026-01-28T17:18:36.034501"
+    "success": true,
+    "message": "Retrieved 2 AI workouts",
+    "details": null,
+    "timestamp": "2026-01-28T17:19:59.163990"
   },
   {
     "test": "Get User Stats",
     "success": true,
     "message": "Stats: 0 streak, 0 total workouts",
     "details": null,
-    "timestamp": "2026-01-28T17:18:36.584862"
+    "timestamp": "2026-01-28T17:19:59.703560"
   },
   {
     "test": "Delete Food Log",
-    "success": false,
-    "message": "No food log ID available for deletion",
+    "success": true,
+    "message": "Food log deleted successfully",
     "details": null,
-    "timestamp": "2026-01-28T17:18:37.085634"
+    "timestamp": "2026-01-28T17:20:00.241487"
   }
 ]
