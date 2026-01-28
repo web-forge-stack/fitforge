@@ -650,6 +650,8 @@ async def generate_ai_workout(request: AIWorkoutRequest, current_user: dict = De
     }
     
     await db.workouts.insert_one(workout)
+    # Remove MongoDB _id field before returning
+    workout.pop("_id", None)
     
     return {
         "success": True,
