@@ -295,7 +295,7 @@ async def get_food_logs(date: Optional[str] = None, current_user: dict = Depends
         thirty_days_ago = datetime.utcnow() - timedelta(days=30)
         query = {"user_id": user_id, "logged_at": {"$gte": thirty_days_ago}}
     
-    logs = await db.food_logs.find(query).sort("logged_at", -1).to_list(100)
+    logs = await db.food_logs.find(query, {"_id": 0}).sort("logged_at", -1).to_list(100)
     return {"success": True, "logs": logs}
 
 @api_router.get("/food/summary")
