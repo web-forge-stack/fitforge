@@ -171,10 +171,12 @@ async def register(user_data: UserCreate):
     })
     
     token = create_token(user_id)
+    refresh_token = create_token(user_id)  # In production, use different secret
     return {
         "success": True,
         "message": "Registration successful",
         "accessToken": token,
+        "refreshToken": refresh_token,
         "user": {"id": user_id, "email": user_data.email, "name": user_data.name}
     }
 
