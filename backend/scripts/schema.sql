@@ -100,6 +100,21 @@ CREATE TABLE streaks (
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+-- Food logs table for calorie tracking
+CREATE TABLE food_logs (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  food_name VARCHAR(255) NOT NULL,
+  calories INTEGER NOT NULL,
+  protein DECIMAL(6, 2),
+  carbs DECIMAL(6, 2),
+  fat DECIMAL(6, 2),
+  serving_size VARCHAR(100),
+  meal_type VARCHAR(50) DEFAULT 'snack',
+  logged_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 -- Indexes for performance
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_google_id ON users(google_id);
