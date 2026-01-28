@@ -113,6 +113,18 @@ class AIFoodLookupRequest(BaseModel):
 class CalorieGoalUpdate(BaseModel):
     goal: int
 
+class WeightLogCreate(BaseModel):
+    weight: float
+    notes: Optional[str] = None
+
+class DietPreference(BaseModel):
+    diet_type: str  # "vegetarian", "non-vegetarian", "vegan"
+    protein_goal: Optional[float] = None  # grams per day
+
+class AIDietRequest(BaseModel):
+    diet_type: str = "non-vegetarian"  # vegetarian, non-vegetarian, vegan
+    meals_per_day: int = 3
+
 # ============= HELPER FUNCTIONS =============
 
 def hash_password(password: str) -> str:
