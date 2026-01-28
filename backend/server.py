@@ -271,6 +271,8 @@ async def log_food(food_data: FoodLogCreate, current_user: dict = Depends(get_cu
         "logged_at": datetime.utcnow()
     }
     await db.food_logs.insert_one(food_log)
+    # Remove MongoDB _id field before returning
+    food_log.pop("_id", None)
     return {"success": True, "message": "Food logged successfully", "log": food_log}
 
 @api_router.get("/food")
