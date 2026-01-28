@@ -127,6 +127,8 @@ CREATE INDEX idx_workout_logs_completed_at ON workout_logs(completed_at);
 CREATE INDEX idx_weight_logs_user_id ON weight_logs(user_id);
 CREATE INDEX idx_weight_logs_logged_at ON weight_logs(logged_at);
 CREATE INDEX idx_streaks_user_id ON streaks(user_id);
+CREATE INDEX idx_food_logs_user_id ON food_logs(user_id);
+CREATE INDEX idx_food_logs_logged_at ON food_logs(logged_at);
 
 COMMENT ON TABLE users IS 'User accounts with authentication and profile info';
 COMMENT ON TABLE workouts IS 'Pre-defined and custom workout plans';
