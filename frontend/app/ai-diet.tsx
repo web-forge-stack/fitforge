@@ -14,17 +14,19 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import api from '../services/api';
 
+interface Food {
+  name: string;
+  protein?: number;
+  carbs?: number;
+  fat?: number;
+  calories: number;
+  serving: string;
+  category: string;
+}
+
 interface Meal {
   meal: string;
-  foods: Array<{
-    name: string;
-    protein?: number;
-    carbs?: number;
-    fat?: number;
-    calories: number;
-    serving: string;
-    category: string;
-  }>;
+  foods: Food[];
   estimated_calories: number;
   estimated_protein: number;
 }
@@ -51,6 +53,8 @@ export default function AIDietScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedDietType, setSelectedDietType] = useState('non-vegetarian');
   const [mealsPerDay, setMealsPerDay] = useState(3);
+  const [loggedFoods, setLoggedFoods] = useState<Set<string>>(new Set());
+  const [loggingFood, setLoggingFood] = useState<string | null>(null);
 
   useEffect(() => {
     loadDietPlan();
@@ -72,6 +76,7 @@ export default function AIDietScreen() {
 
   const generateDietPlan = async () => {
     setGenerating(true);
+    setLoggedFoods(new Set()); // Reset logged foods on new plan
     try {
       const response = await api.post('/ai/generate-diet', {
         diet_type: selectedDietType,
@@ -89,6 +94,72 @@ export default function AIDietScreen() {
     }
   };
 
+  const logFoodItem = async (food: Food, mealType: string) => {
+    const foodKey = `${mealType}-${food.name}`;
+    
+    if (loggedFoods.has(foodKey)) {
+      Alert.alert('Already Logged', `${food.name} has already been logged for ${mealType.toLowerCase()}`);
+      return;
+    }
+
+    setLoggingFood(foodKey);
+    
+    try {
+      await api.post('/food', {
+        food_name: food.name,
+        calories: food.calories,
+        protein: food.protein || 0,
+        carbs: food.carbs || 0,
+        fat: food.fat || 0,
+        serving_size: food.serving,
+        meal_type: mealType.toLowerCase(),
+      });
+
+      setLoggedFoods(prev => new Set([...prev, foodKey]));
+      Alert.alert('Logged! ✅', `${food.name} added to your ${mealType.toLowerCase()}`);
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.message || 'Failed to log food');
+    } finally {
+      setLoggingFood(null);
+    }
+  };
+
+  const logEntireMeal = async (meal: Meal) => {
+    const mealType = meal.meal.toLowerCase().includes('snack') ? 'snack' : meal.meal.toLowerCase();
+    
+    setLoggingFood(meal.meal);
+    
+    try {
+      let loggedCount = 0;
+      for (const food of meal.foods) {
+        const foodKey = `${meal.meal}-${food.name}`;
+        if (!loggedFoods.has(foodKey)) {
+          await api.post('/food', {
+            food_name: food.name,
+            calories: food.calories,
+            protein: food.protein || 0,
+            carbs: food.carbs || 0,
+            fat: food.fat || 0,
+            serving_size: food.serving,
+            meal_type: mealType,
+          });
+          setLoggedFoods(prev => new Set([...prev, foodKey]));
+          loggedCount++;
+        }
+      }
+
+      if (loggedCount > 0) {
+        Alert.alert('Meal Logged! 🍽️', `${loggedCount} item(s) from ${meal.meal} added to your food diary`);
+      } else {
+        Alert.alert('Already Logged', `All items from ${meal.meal} have already been logged`);
+      }
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.message || 'Failed to log meal');
+    } finally {
+      setLoggingFood(null);
+    }
+  };
+
   const onRefresh = () => {
     setRefreshing(true);
     loadDietPlan();
@@ -103,13 +174,11 @@ export default function AIDietScreen() {
     }
   };
 
-  const getCategoryIcon = (category: string) => {
-    switch (category) {
-      case 'protein': return 'fish';
-      case 'carbs': return 'leaf';
-      case 'fat': return 'water';
-      default: return 'nutrition';
-    }
+  const getMealType = (mealName: string): string => {
+    if (mealName.toLowerCase().includes('breakfast')) return 'breakfast';
+    if (mealName.toLowerCase().includes('lunch')) return 'lunch';
+    if (mealName.toLowerCase().includes('dinner')) return 'dinner';
+    return 'snack';
   };
 
   if (loading) {
@@ -127,7 +196,12 @@ export default function AIDietScreen() {
           <Ionicons name="arrow-back" size={24} color="#FFF" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>AI Diet Plan</Text>
-        <View style={styles.placeholder} />
+        <TouchableOpacity 
+          style={styles.calorieTrackerBtn}
+          onPress={() => router.push('/calorie-tracker')}
+        >
+          <Ionicons name="analytics" size={24} color="#FFF" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
@@ -255,52 +329,118 @@ export default function AIDietScreen() {
               </View>
             </View>
 
+            {/* Info Banner */}
+            <View style={styles.infoBanner}>
+              <Ionicons name="information-circle" size={20} color="#007AFF" />
+              <Text style={styles.infoBannerText}>
+                Tap on any food item to log it, or use "Log Meal" to log all items at once
+              </Text>
+            </View>
+
             {/* Meal Plan */}
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Your Meal Plan</Text>
-              {dietPlan.meals.map((meal, index) => (
-                <View key={index} style={styles.mealCard}>
-                  <View style={styles.mealHeader}>
-                    <View style={styles.mealIconContainer}>
-                      <Ionicons
-                        name={
-                          meal.meal === 'Breakfast' ? 'sunny' :
-                          meal.meal === 'Lunch' ? 'restaurant' :
-                          meal.meal === 'Dinner' ? 'moon' : 'cafe'
-                        }
-                        size={24}
-                        color="#007AFF"
-                      />
-                    </View>
-                    <View style={styles.mealInfo}>
-                      <Text style={styles.mealName}>{meal.meal}</Text>
-                      <Text style={styles.mealMeta}>
-                        ~{meal.estimated_calories} cal • {meal.estimated_protein}g protein
-                      </Text>
-                    </View>
-                  </View>
-                  <View style={styles.foodList}>
-                    {meal.foods.map((food, foodIndex) => (
-                      <View key={foodIndex} style={styles.foodItem}>
-                        <View style={[
-                          styles.foodCategoryDot,
-                          { backgroundColor: getCategoryColor(food.category) }
-                        ]} />
-                        <View style={styles.foodDetails}>
-                          <Text style={styles.foodName}>{food.name}</Text>
-                          <Text style={styles.foodServing}>{food.serving}</Text>
-                        </View>
-                        <View style={styles.foodNutrition}>
-                          <Text style={styles.foodCalories}>{food.calories} cal</Text>
-                          {food.protein && (
-                            <Text style={styles.foodProtein}>{food.protein}g P</Text>
-                          )}
-                        </View>
+              {dietPlan.meals.map((meal, index) => {
+                const mealType = getMealType(meal.meal);
+                const allMealFoodsLogged = meal.foods.every(
+                  food => loggedFoods.has(`${meal.meal}-${food.name}`)
+                );
+
+                return (
+                  <View key={index} style={styles.mealCard}>
+                    <View style={styles.mealHeader}>
+                      <View style={styles.mealIconContainer}>
+                        <Ionicons
+                          name={
+                            meal.meal === 'Breakfast' ? 'sunny' :
+                            meal.meal === 'Lunch' ? 'restaurant' :
+                            meal.meal === 'Dinner' ? 'moon' : 'cafe'
+                          }
+                          size={24}
+                          color="#007AFF"
+                        />
                       </View>
-                    ))}
+                      <View style={styles.mealInfo}>
+                        <Text style={styles.mealName}>{meal.meal}</Text>
+                        <Text style={styles.mealMeta}>
+                          ~{meal.estimated_calories} cal • {meal.estimated_protein}g protein
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={[
+                          styles.logMealButton,
+                          allMealFoodsLogged && styles.logMealButtonLogged,
+                          loggingFood === meal.meal && styles.logMealButtonLoading,
+                        ]}
+                        onPress={() => logEntireMeal(meal)}
+                        disabled={loggingFood === meal.meal || allMealFoodsLogged}
+                      >
+                        {loggingFood === meal.meal ? (
+                          <ActivityIndicator size="small" color="#FFF" />
+                        ) : allMealFoodsLogged ? (
+                          <>
+                            <Ionicons name="checkmark-circle" size={16} color="#FFF" />
+                            <Text style={styles.logMealButtonText}>Logged</Text>
+                          </>
+                        ) : (
+                          <>
+                            <Ionicons name="add-circle" size={16} color="#FFF" />
+                            <Text style={styles.logMealButtonText}>Log Meal</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+                    </View>
+                    <View style={styles.foodList}>
+                      {meal.foods.map((food, foodIndex) => {
+                        const foodKey = `${meal.meal}-${food.name}`;
+                        const isLogged = loggedFoods.has(foodKey);
+                        const isLogging = loggingFood === foodKey;
+
+                        return (
+                          <TouchableOpacity
+                            key={foodIndex}
+                            style={[
+                              styles.foodItem,
+                              isLogged && styles.foodItemLogged,
+                            ]}
+                            onPress={() => logFoodItem(food, meal.meal)}
+                            disabled={isLogging || isLogged}
+                          >
+                            <View style={[
+                              styles.foodCategoryDot,
+                              { backgroundColor: getCategoryColor(food.category) }
+                            ]} />
+                            <View style={styles.foodDetails}>
+                              <Text style={[
+                                styles.foodName,
+                                isLogged && styles.foodNameLogged,
+                              ]}>
+                                {food.name}
+                              </Text>
+                              <Text style={styles.foodServing}>{food.serving}</Text>
+                            </View>
+                            <View style={styles.foodNutrition}>
+                              <Text style={styles.foodCalories}>{food.calories} cal</Text>
+                              {food.protein && (
+                                <Text style={styles.foodProtein}>{food.protein}g P</Text>
+                              )}
+                            </View>
+                            <View style={styles.foodAction}>
+                              {isLogging ? (
+                                <ActivityIndicator size="small" color="#34C759" />
+                              ) : isLogged ? (
+                                <Ionicons name="checkmark-circle" size={24} color="#34C759" />
+                              ) : (
+                                <Ionicons name="add-circle-outline" size={24} color="#007AFF" />
+                              )}
+                            </View>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
                   </View>
-                </View>
-              ))}
+                );
+              })}
             </View>
 
             {/* Tips */}
@@ -315,6 +455,26 @@ export default function AIDietScreen() {
                   <Text style={styles.tipText}>{tip}</Text>
                 </View>
               ))}
+            </View>
+
+            {/* Quick Actions */}
+            <View style={styles.quickActions}>
+              <TouchableOpacity
+                style={styles.quickActionBtn}
+                onPress={() => router.push('/calorie-tracker')}
+              >
+                <Ionicons name="analytics" size={24} color="#FFF" />
+                <Text style={styles.quickActionText}>View Calorie Tracker</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.quickActionBtn, styles.quickActionBtnSecondary]}
+                onPress={() => router.push('/food-search')}
+              >
+                <Ionicons name="search" size={24} color="#007AFF" />
+                <Text style={[styles.quickActionText, styles.quickActionTextSecondary]}>
+                  Search More Foods
+                </Text>
+              </TouchableOpacity>
             </View>
           </>
         )}
@@ -363,8 +523,13 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#FFF',
   },
-  placeholder: {
+  calorieTrackerBtn: {
     width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#34C759',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   scrollView: {
     flex: 1,
@@ -452,7 +617,7 @@ const styles = StyleSheet.create({
   targetsCard: {
     backgroundColor: '#1C1C1E',
     marginHorizontal: 20,
-    marginBottom: 20,
+    marginBottom: 16,
     borderRadius: 16,
     padding: 20,
   },
@@ -507,6 +672,22 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 4,
   },
+  infoBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 122, 255, 0.1)',
+    marginHorizontal: 20,
+    marginBottom: 16,
+    borderRadius: 12,
+    padding: 12,
+    gap: 10,
+  },
+  infoBannerText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#007AFF',
+    lineHeight: 18,
+  },
   mealCard: {
     backgroundColor: '#1C1C1E',
     borderRadius: 16,
@@ -543,13 +724,41 @@ const styles = StyleSheet.create({
     color: '#999',
     marginTop: 2,
   },
+  logMealButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#007AFF',
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    gap: 4,
+  },
+  logMealButtonLogged: {
+    backgroundColor: '#34C759',
+  },
+  logMealButtonLoading: {
+    backgroundColor: '#666',
+  },
+  logMealButtonText: {
+    color: '#FFF',
+    fontSize: 12,
+    fontWeight: '600',
+  },
   foodList: {
-    gap: 12,
+    gap: 8,
   },
   foodItem: {
     flexDirection: 'row',
     alignItems: 'center',
+    backgroundColor: '#2C2C2E',
+    borderRadius: 12,
+    padding: 12,
     gap: 12,
+  },
+  foodItemLogged: {
+    backgroundColor: 'rgba(52, 199, 89, 0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(52, 199, 89, 0.3)',
   },
   foodCategoryDot: {
     width: 8,
@@ -563,6 +772,9 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '500',
     color: '#FFF',
+  },
+  foodNameLogged: {
+    color: '#34C759',
   },
   foodServing: {
     fontSize: 12,
@@ -580,10 +792,14 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: '#FF3B30',
   },
+  foodAction: {
+    width: 28,
+    alignItems: 'center',
+  },
   tipsCard: {
     backgroundColor: '#1C1C1E',
     marginHorizontal: 20,
-    marginBottom: 40,
+    marginBottom: 16,
     borderRadius: 16,
     padding: 16,
   },
@@ -612,6 +828,33 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#999',
     lineHeight: 20,
+  },
+  quickActions: {
+    paddingHorizontal: 20,
+    paddingBottom: 40,
+    gap: 12,
+  },
+  quickActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#34C759',
+    borderRadius: 16,
+    padding: 16,
+    gap: 10,
+  },
+  quickActionBtnSecondary: {
+    backgroundColor: 'rgba(0, 122, 255, 0.15)',
+    borderWidth: 1,
+    borderColor: '#007AFF',
+  },
+  quickActionText: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  quickActionTextSecondary: {
+    color: '#007AFF',
   },
   emptyState: {
     alignItems: 'center',
