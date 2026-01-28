@@ -481,7 +481,7 @@ async def get_user_ai_workouts(current_user: dict = Depends(get_current_user)):
     workouts = await db.workouts.find({
         "created_by": current_user["id"],
         "is_ai_generated": True
-    }).sort("created_at", -1).to_list(50)
+    }, {"_id": 0}).sort("created_at", -1).to_list(50)
     
     return {"success": True, "workouts": workouts}
 
